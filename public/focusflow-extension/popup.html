@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FocusFlow Strict Blocker</title>
+    <style>
+      body {
+        width: 300px;
+        margin: 0;
+        padding: 14px;
+        font-family: system-ui, -apple-system, sans-serif;
+        background: #fcf9f7;
+        color: #282136;
+      }
+      .card {
+        background: linear-gradient(155deg, #f3ecfc 0%, #ffffff 65%, #f9edf2 100%);
+        border: 1px solid #e6dbf5;
+        border-radius: 18px;
+        padding: 14px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .brand {
+        font-size: 10.5px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #6645d8;
+        font-weight: 700;
+        margin: 0;
+      }
+      .badge {
+        font-size: 10px;
+        font-weight: 600;
+        color: #6e6489;
+        padding: 2px 7px;
+        border-radius: 99px;
+        background: #efe8fc;
+      }
+      .badge.on {
+        background: #6645d8;
+        color: #fff;
+      }
+      .subject {
+        font-size: 15px;
+        font-weight: 600;
+        margin: 10px 0 2px;
+      }
+      .time {
+        font-family: ui-monospace, SFMono-Regular, monospace;
+        font-size: 24px;
+        font-weight: 600;
+        color: #4f31b8;
+        margin: 6px 0 8px;
+        font-variant-numeric: tabular-nums;
+      }
+      .sites {
+        margin: 8px 0 12px;
+        padding: 8px 10px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.72);
+        border: 1px solid #eae0f7;
+        font-size: 11px;
+        color: #5f537a;
+        max-height: 76px;
+        overflow-y: auto;
+        line-height: 1.5;
+      }
+      .btn {
+        width: 100%;
+        padding: 9px 12px;
+        border: 0;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #7f60ea, #6142cf);
+        color: #fff;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .unlock-wrap {
+        margin-top: 10px;
+        text-align: center;
+      }
+      .link-btn {
+        border: 0;
+        background: none;
+        color: #8b7ea6;
+        font-size: 11px;
+        cursor: pointer;
+        text-decoration: underline;
+      }
+      .unlock-box {
+        display: none;
+        margin-top: 8px;
+        text-align: left;
+      }
+      .unlock-box.show {
+        display: block;
+      }
+      .unlock-box p {
+        margin: 0 0 6px;
+        font-size: 10.5px;
+        color: #7d4a5a;
+      }
+      .unlock-row {
+        display: flex;
+        gap: 6px;
+      }
+      .unlock-row input {
+        flex: 1;
+        padding: 6px 8px;
+        border: 1px solid #dccfea;
+        border-radius: 8px;
+        font-size: 11px;
+      }
+      .unlock-row button {
+        padding: 6px 10px;
+        border: 0;
+        border-radius: 8px;
+        background: #9a4058;
+        color: #fff;
+        font-size: 11px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="row">
+        <p class="brand">FocusFlow Guard</p>
+        <span class="badge" id="statusBadge">OFF</span>
+      </div>
+      <p class="subject" id="phaseTitle">Ready to focus</p>
+      <p class="time" id="countdown">--:--</p>
+      <div class="sites" id="sitesList">No distracting sites currently blocked.</div>
+      <button id="openBtn" class="btn" type="button">Open FocusFlow</button>
+
+      <div class="unlock-wrap" id="unlockWrap" style="display: none;">
+        <button id="showUnlockBtn" class="link-btn" type="button">Emergency unlock</button>
+        <div class="unlock-box" id="unlockBox">
+          <p>Type <strong>END FOCUS</strong> to stop blocking early:</p>
+          <div class="unlock-row">
+            <input id="unlockInput" type="text" placeholder="END FOCUS" />
+            <button id="confirmUnlockBtn" type="button">Unlock</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script src="popup.js"></script>
+  </body>
+</html>

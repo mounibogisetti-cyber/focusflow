@@ -1,0 +1,728 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private student settings and workspace preferences for a FocusFlow user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the owning Firebase user."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Student display name."
+        },
+        "major": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Field of study or major."
+        },
+        "dailyGoalMinutes": {
+          "type": "integer",
+          "description": "Daily focus goal in minutes (15-720)."
+        },
+        "focusDuration": {
+          "type": "integer",
+          "description": "Focus block duration in minutes (5-120)."
+        },
+        "shortBreakDuration": {
+          "type": "integer",
+          "description": "Short break duration in minutes (1-30)."
+        },
+        "longBreakDuration": {
+          "type": "integer",
+          "description": "Long break duration in minutes (5-60)."
+        },
+        "longBreakInterval": {
+          "type": "integer",
+          "description": "Focus cycles before a long break (2-8)."
+        },
+        "autoStartBreaks": {
+          "type": "boolean",
+          "description": "Whether breaks begin automatically."
+        },
+        "soundEnabled": {
+          "type": "boolean",
+          "description": "Whether completion chimes play."
+        },
+        "darkMode": {
+          "type": "boolean",
+          "description": "Whether dark mode is enabled."
+        },
+        "useAvatarImage": {
+          "type": "boolean",
+          "description": "Whether to show portrait avatar instead of initials."
+        },
+        "dailyQuoteId": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Selected daily quote identifier."
+        },
+        "savedQuoteIds": {
+          "type": "array",
+          "description": "Bookmarked quote IDs (max 50)."
+        },
+        "checklistDoneIds": {
+          "type": "array",
+          "description": "Completed readiness checklist IDs (max 20)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "major",
+        "dailyGoalMinutes",
+        "focusDuration",
+        "shortBreakDuration",
+        "longBreakDuration",
+        "longBreakInterval",
+        "autoStartBreaks",
+        "soundEnabled",
+        "darkMode",
+        "useAvatarImage",
+        "dailyQuoteId",
+        "savedQuoteIds",
+        "checklistDoneIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudyTask": {
+      "title": "StudyTask",
+      "description": "A scheduled study activity or assignment belonging to a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "dueDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "scheduledTime": {
+          "type": "string",
+          "maxLength": 5,
+          "pattern": "^(\\d{2}:\\d{2})?$"
+        },
+        "estimatedMinutes": {
+          "type": "integer"
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["low", "medium", "high"]
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "completedAt": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "ISO timestamp when task was marked completed (empty string when incomplete)."
+        },
+        "completedDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$",
+          "description": "Local YYYY-MM-DD calendar date when task was marked completed."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "subject",
+        "dueDate",
+        "scheduledTime",
+        "estimatedMinutes",
+        "priority",
+        "completed",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudyAlarm": {
+      "title": "StudyAlarm",
+      "description": "A scheduled study or break alarm configured by the user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "time": {
+          "type": "string",
+          "pattern": "^\\d{2}:\\d{2}$",
+          "maxLength": 5
+        },
+        "repeatDays": {
+          "type": "array",
+          "description": "Weekdays when alarm repeats (max 7 entries: Mon-Sun)."
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "sound": {
+          "type": "string",
+          "enum": ["chime", "soft", "bell"]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "label",
+        "time",
+        "repeatDays",
+        "enabled",
+        "sound",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudySession": {
+      "title": "StudySession",
+      "description": "A completed focus or study session recorded for analytics.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "completedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "taskId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "taskTitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "durationMinutes": {
+          "type": "integer"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["focus", "shortBreak", "longBreak"]
+        },
+        "distractionsCaught": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "completedAt",
+        "subject",
+        "durationMinutes",
+        "mode",
+        "distractionsCaught",
+        "createdAt"
+      ]
+    },
+    "DistractionItem": {
+      "title": "DistractionItem",
+      "description": "A distracting website or app entry in a user's blocklist.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "domain": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Social Media", "Video & Streaming", "Gaming", "Messaging", "News & Forums"]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "domain",
+        "category",
+        "enabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PersonalGoal": {
+      "title": "PersonalGoal",
+      "description": "A personal study goal and progress marker.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "target": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "progress": {
+          "type": "integer"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "target",
+        "progress",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudyCycleConfig": {
+      "title": "StudyCycleConfig",
+      "description": "User-defined study rotation and break management configuration.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "subjectsJson": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 4000,
+          "description": "JSON-serialized ordered array of CycleSubjectItem objects."
+        },
+        "startDateTime": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+        },
+        "studyDurationValue": {
+          "type": "integer"
+        },
+        "studyDurationUnit": {
+          "type": "string",
+          "enum": ["seconds", "minutes", "hours"]
+        },
+        "breakDurationValue": {
+          "type": "integer"
+        },
+        "breakDurationUnit": {
+          "type": "string",
+          "enum": ["seconds", "minutes", "hours"]
+        },
+        "breakFrequency": {
+          "type": "integer"
+        },
+        "totalSessions": {
+          "type": "integer"
+        },
+        "autoStartBreak": {
+          "type": "boolean"
+        },
+        "autoStartNextStudy": {
+          "type": "boolean"
+        },
+        "alarmSound": {
+          "type": "string",
+          "enum": ["chime", "soft", "bell"]
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "subjectsJson",
+        "startDateTime",
+        "studyDurationValue",
+        "studyDurationUnit",
+        "breakDurationValue",
+        "breakDurationUnit",
+        "breakFrequency",
+        "totalSessions",
+        "autoStartBreak",
+        "autoStartNextStudy",
+        "alarmSound",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ActiveCycleState": {
+      "title": "ActiveCycleState",
+      "description": "Persisted timestamp-based active study cycle session state for refresh and cross-device recovery.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cycleId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["idle", "scheduled", "running", "paused", "completed"]
+        },
+        "blockIndex": {
+          "type": "integer"
+        },
+        "phase": {
+          "type": "string",
+          "enum": ["study", "break"]
+        },
+        "phaseStartedAtMs": {
+          "type": "integer"
+        },
+        "phaseEndAtMs": {
+          "type": "integer"
+        },
+        "pausedRemainingMs": {
+          "type": "integer"
+        },
+        "extendedSeconds": {
+          "type": "integer"
+        },
+        "scheduledStartMs": {
+          "type": "integer"
+        },
+        "completedStudySessions": {
+          "type": "integer"
+        },
+        "totalFocusedSeconds": {
+          "type": "integer"
+        },
+        "lastNotifiedKey": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "loggedBlockKeys": {
+          "type": "array",
+          "description": "Bounded list of logged block keys to avoid duplicate session records (max 80)."
+        },
+        "snoozeUntilMs": {
+          "type": "integer"
+        },
+        "pendingSnoozeLabel": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "cycleId",
+        "status",
+        "blockIndex",
+        "phase",
+        "phaseStartedAtMs",
+        "phaseEndAtMs",
+        "pausedRemainingMs",
+        "extendedSeconds",
+        "scheduledStartMs",
+        "completedStudySessions",
+        "totalFocusedSeconds",
+        "lastNotifiedKey",
+        "loggedBlockKeys",
+        "snoozeUntilMs",
+        "pendingSnoozeLabel",
+        "updatedAt"
+      ]
+    },
+    "ActiveTimerState": {
+      "title": "ActiveTimerState",
+      "description": "Persisted timestamp-based state for the active FocusFlow focus or break timer.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "startTime": {
+          "type": "integer"
+        },
+        "plannedDuration": {
+          "type": "integer"
+        },
+        "endTime": {
+          "type": "integer"
+        },
+        "sessionType": {
+          "type": "string",
+          "enum": ["focus", "shortBreak", "longBreak"]
+        },
+        "currentSubject": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "sessionStatus": {
+          "type": "string",
+          "enum": ["idle", "running", "paused", "completed"]
+        },
+        "pausedRemainingMs": {
+          "type": "integer"
+        },
+        "taskId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "distractionsCaught": {
+          "type": "integer"
+        },
+        "completedLogged": {
+          "type": "boolean"
+        },
+        "updatedAtMs": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "sessionId",
+        "startTime",
+        "plannedDuration",
+        "endTime",
+        "sessionType",
+        "currentSubject",
+        "sessionStatus",
+        "pausedRemainingMs",
+        "taskId",
+        "distractionsCaught",
+        "completedLogged",
+        "updatedAtMs",
+        "updatedAt"
+      ]
+    },
+    "CompletionEvent": {
+      "title": "CompletionEvent",
+      "description": "Immutable qualifying completion event for accurate study streaks and weekly progress.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "activityType": {
+          "type": "string",
+          "enum": ["focus_session", "task_completed"]
+        },
+        "completedAt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "localDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "durationMinutes": {
+          "type": "integer"
+        },
+        "taskId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "sessionId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "activityType",
+        "completedAt",
+        "localDate",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private student settings and workspace preferences."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/StudyTask" },
+      "description": "User-owned scheduled study tasks."
+    },
+    "/users/{userId}/alarms/{alarmId}": {
+      "schema": { "$ref": "#/entities/StudyAlarm" },
+      "description": "User-owned study and break alarms."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/StudySession" },
+      "description": "User-owned completed focus session records."
+    },
+    "/users/{userId}/distractions/{distractionId}": {
+      "schema": { "$ref": "#/entities/DistractionItem" },
+      "description": "User-owned distraction blocklist items."
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/PersonalGoal" },
+      "description": "User-owned personal study goals."
+    },
+    "/users/{userId}/cycles/{cycleId}": {
+      "schema": { "$ref": "#/entities/StudyCycleConfig" },
+      "description": "User-owned study rotation and break cycle configurations."
+    },
+    "/users/{userId}/cycleState/{stateId}": {
+      "schema": { "$ref": "#/entities/ActiveCycleState" },
+      "description": "User-owned live timestamp state for active study cycles."
+    },
+    "/users/{userId}/timerState/{stateId}": {
+      "schema": { "$ref": "#/entities/ActiveTimerState" },
+      "description": "User-owned live timestamp state for the persistent focus timer."
+    },
+    "/users/{userId}/completionEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/CompletionEvent" },
+      "description": "User-owned qualifying completion events backing Study Streak and Weekly Progress."
+    }
+  }
+}

@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Stay Focused — FocusFlow</title>
+    <style>
+      :root {
+        --bg: #fcf9f7;
+        --ink: #282136;
+        --muted: #6f638a;
+        --violet: #6645d8;
+        --violet-dark: #4f31b8;
+        --blush: #f9edf2;
+        --lavender: #f3ecfc;
+        --border: #e6dbf5;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: var(--ink);
+        background-color: var(--bg);
+        background-image:
+          radial-gradient(circle at 12% 16%, rgba(235, 222, 252, 0.7), transparent 40%),
+          radial-gradient(circle at 88% 82%, rgba(249, 226, 238, 0.75), transparent 42%),
+          radial-gradient(#dfd2f1 1px, transparent 1px);
+        background-size: 100% 100%, 100% 100%, 24px 24px;
+      }
+      .card {
+        position: relative;
+        width: 100%;
+        max-width: 540px;
+        padding: 44px 40px;
+        border-radius: 32px;
+        background: linear-gradient(155deg, rgba(255, 253, 252, 0.96) 0%, rgba(245, 237, 253, 0.94) 55%, rgba(251, 239, 245, 0.95) 100%);
+        border: 1px solid var(--border);
+        box-shadow: 0 24px 60px -24px rgba(88, 60, 168, 0.28);
+        text-align: center;
+        overflow: hidden;
+      }
+      .crest {
+        width: 54px;
+        height: 54px;
+        border-radius: 18px;
+        margin: 0 auto 20px;
+        background: linear-gradient(135deg, #8869f0, #6645d8 60%, #b792d8);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 10px 26px -10px rgba(102, 69, 216, 0.55);
+      }
+      .eyebrow {
+        margin: 0 0 8px;
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--violet);
+        font-weight: 600;
+      }
+      h1 {
+        margin: 0 0 12px;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 38px;
+        font-weight: 600;
+        line-height: 1.08;
+        letter-spacing: -0.02em;
+      }
+      .site-line {
+        margin: 0 auto 24px;
+        font-size: 14px;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+      .site-line strong {
+        color: var(--ink);
+        font-family: ui-monospace, SFMono-Regular, monospace;
+        font-size: 13.5px;
+      }
+      .timer-box {
+        margin: 0 auto 22px;
+        padding: 18px 22px;
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.78);
+        border: 1px solid #ebe1f8;
+      }
+      .timer-label {
+        margin: 0;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #8a7aa8;
+      }
+      .countdown {
+        margin: 4px 0 6px;
+        font-family: ui-monospace, SFMono-Regular, monospace;
+        font-size: 38px;
+        font-weight: 600;
+        color: var(--violet-dark);
+        font-variant-numeric: tabular-nums;
+      }
+      .task-name {
+        margin: 0;
+        font-size: 13px;
+        color: #544672;
+      }
+      blockquote {
+        margin: 0 0 28px;
+        padding: 0 12px;
+        font-family: Georgia, "Times New Roman", serif;
+        font-style: italic;
+        font-size: 18px;
+        line-height: 1.5;
+        color: #3d2e57;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: center;
+      }
+      .btn-primary {
+        padding: 12px 26px;
+        border: 0;
+        border-radius: 16px;
+        background: linear-gradient(135deg, #7f60ea, #6142cf);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: 0 10px 24px -10px rgba(102, 69, 216, 0.55);
+      }
+      .btn-soft {
+        padding: 12px 20px;
+        border: 1px solid #dfd3f4;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.85);
+        color: #4f416e;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      .nav-error {
+        margin: 14px 0 0;
+        padding: 10px 14px;
+        border-radius: 12px;
+        background: rgba(254, 242, 242, 0.92);
+        border: 1px solid #fecaca;
+        color: #991b1b;
+        font-size: 12.5px;
+        line-height: 1.45;
+      }
+      .footnote {
+        margin: 22px 0 0;
+        font-size: 11.5px;
+        color: #8b7ea6;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="crest" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+          <path
+            d="M12 3.5C12 8.2 15.8 12 20.5 12C15.8 12 12 15.8 12 20.5C12 15.8 8.2 12 3.5 12C8.2 12 12 8.2 12 3.5Z"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linejoin="round"
+          />
+          <circle cx="12" cy="12" r="1.6" fill="currentColor" />
+        </svg>
+      </div>
+
+      <p class="eyebrow">Strict Focus Mode Active</p>
+      <h1>Breathe, then return.</h1>
+      <p class="site-line">
+        <strong id="blockedSite">This site</strong> is paused while you focus.<br />
+        Protect this quiet hour — it will unlock automatically when your session ends.
+      </p>
+
+      <div class="timer-box">
+        <p class="timer-label" id="timerLabel">Time remaining</p>
+        <p class="countdown" id="countdown">Active</p>
+        <p class="task-name" id="taskName">FocusFlow Study Session</p>
+      </div>
+
+      <blockquote id="quoteText">
+        “You do not need to finish the whole semester today. You only need to begin the next twenty-five minutes.”
+      </blockquote>
+
+      <div class="actions">
+        <button id="returnBtn" class="btn-primary" type="button">Return to FocusFlow</button>
+        <button id="closeBtn" class="btn-soft" type="button">Close this tab</button>
+      </div>
+
+      <p id="navError" class="nav-error" role="alert" hidden></p>
+
+      <p class="footnote">Blocked by FocusFlow Strict Distraction Guard</p>
+    </main>
+    <script src="blocked.js"></script>
+  </body>
+</html>

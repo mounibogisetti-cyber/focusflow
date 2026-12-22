@@ -1,0 +1,6 @@
+{
+  "name": "FocusFlow",
+  "description": "A calm, modern student productivity workspace featuring a focus timer, study planner, distraction controls, motivation journal, and progress analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,538 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared hardened primitives ----
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isDateString(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isTimeString(val) {
+      return val is string && val.size() == 5 && val.matches('^\\d{2}:\\d{2}$');
+    }
+
+    function isOptionalTimeString(val) {
+      return val is string && val.size() <= 5 && val.matches('^(\\d{2}:\\d{2})?$');
+    }
+
+    function isBoundedStringArray(listVal, maxLen) {
+      return listVal is list
+        && listVal.size() <= maxLen
+        && (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= 40));
+    }
+
+    // ---- Validation blueprints ----
+    function isValidUserProfile(data, userId) {
+      return data.ownerId is string && data.ownerId == userId
+        && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.major is string && data.major.size() <= 120
+        && data.dailyGoalMinutes is int && data.dailyGoalMinutes >= 15 && data.dailyGoalMinutes <= 720
+        && data.focusDuration is int && data.focusDuration >= 5 && data.focusDuration <= 120
+        && data.shortBreakDuration is int && data.shortBreakDuration >= 1 && data.shortBreakDuration <= 30
+        && data.longBreakDuration is int && data.longBreakDuration >= 5 && data.longBreakDuration <= 60
+        && data.longBreakInterval is int && data.longBreakInterval >= 2 && data.longBreakInterval <= 8
+        && data.autoStartBreaks is bool
+        && data.soundEnabled is bool
+        && data.darkMode is bool
+        && data.useAvatarImage is bool
+        && data.dailyQuoteId is string && data.dailyQuoteId.size() >= 1 && data.dailyQuoteId.size() <= 32
+        && data.dailyQuoteId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isBoundedStringArray(data.savedQuoteIds, 50)
+        && isBoundedStringArray(data.checklistDoneIds, 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isOptionalDateString(val) {
+      return val is string && val.size() <= 10 && val.matches('^(\\d{4}-\\d{2}-\\d{2})?$');
+    }
+
+    function isValidStudyTask(data, userId) {
+      return data.ownerId is string && data.ownerId == userId
+        && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 60
+        && isDateString(data.dueDate)
+        && isOptionalTimeString(data.scheduledTime)
+        && data.estimatedMinutes is int && data.estimatedMinutes >= 5 && data.estimatedMinutes <= 360
+        && data.priority in ['low', 'medium', 'high']
+        && data.completed is bool
+        && (!('completedAt' in data) || (data.completedAt is string && data.completedAt.size() <= 40))
+        && (!('completedDate' in data) || isOptionalDateString(data.completedDate))
+        && data.notes is string && data.notes.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudyAlarm(data, userId) {
+      return data.ownerId is string && data.ownerId == userId
+        && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 100
+        && isTimeString(data.time)
+        && isBoundedStringArray(data.repeatDays, 7)
+        && data.enabled is bool
+        && data.sound in ['chime', 'soft', 'bell']
+        && data.note is string && data.note.size() <= 240
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudySession(data, userId) {
+      return data.ownerId is string && data.ownerId == userId
+        && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isDateString(data.date)
+        && data.completedAt is string && data.completedAt.size() >= 1 && data.completedAt.size() <= 40
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 60
+        && (!('taskId' in data) || (data.taskId is string && data.taskId.size() <= 128))
+        && (!('taskTitle' in data) || (data.taskTitle is string && data.taskTitle.size() <= 160))
+        && data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 480
+        && data.mode in ['focus', 'shortBreak', 'longBreak']
+        && data.distractionsCaught is int && data.distractionsCaught >= 0 && data.distractionsCaught <= 500
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDistractionItem(data, userId) {
+      return data.ownerId is string && data.ownerId == userId
+        && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.domain is string && data.domain.size() >= 1 && data.domain.size() <= 120
+        && data.category in ['Social Media', 'Video & Streaming', 'Gaming', 'Messaging', 'News & Forums']
+        && data.enabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPersonalGoal(data, userId) {
+      return data.ownerId is string && data.ownerId == userId
+        && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.target is string && data.target.size() <= 60
+        && data.progress is int && data.progress >= 0 && data.progress <= 100
+        && data.note is string && data.note.size() <= 240
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isDateTimeMinuteString(val) {
+      return val is string && val.size() == 16 && val.matches('^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$');
+    }
+
+    function isBoundedKeyArray(listVal, maxLen) {
+      return listVal is list
+        && listVal.size() <= maxLen
+        && (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= 160));
+    }
+
+    function isValidStudyCycleConfig(data, userId) {
+      return data.ownerId is string && data.ownerId == userId
+        && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.subjectsJson is string && data.subjectsJson.size() >= 2 && data.subjectsJson.size() <= 4000
+        && isDateTimeMinuteString(data.startDateTime)
+        && data.studyDurationValue is int && data.studyDurationValue >= 1 && data.studyDurationValue <= 3600
+        && data.studyDurationUnit in ['seconds', 'minutes', 'hours']
+        && data.breakDurationValue is int && data.breakDurationValue >= 1 && data.breakDurationValue <= 3600
+        && data.breakDurationUnit in ['seconds', 'minutes', 'hours']
+        && data.breakFrequency is int && data.breakFrequency >= 1 && data.breakFrequency <= 10
+        && data.totalSessions is int && data.totalSessions >= 1 && data.totalSessions <= 60
+        && data.autoStartBreak is bool
+        && data.autoStartNextStudy is bool
+        && data.alarmSound in ['chime', 'soft', 'bell']
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActiveCycleState(data, userId) {
+      return data.ownerId is string && data.ownerId == userId
+        && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.cycleId is string && data.cycleId.size() >= 1 && data.cycleId.size() <= 128
+        && data.cycleId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.status in ['idle', 'scheduled', 'running', 'paused', 'completed']
+        && data.blockIndex is int && data.blockIndex >= 0 && data.blockIndex <= 200
+        && data.phase in ['study', 'break']
+        && data.phaseStartedAtMs is int && data.phaseStartedAtMs >= 0
+        && data.phaseEndAtMs is int && data.phaseEndAtMs >= 0
+        && data.pausedRemainingMs is int && data.pausedRemainingMs >= 0
+        && data.extendedSeconds is int && data.extendedSeconds >= 0 && data.extendedSeconds <= 14400
+        && data.scheduledStartMs is int && data.scheduledStartMs >= 0
+        && data.completedStudySessions is int && data.completedStudySessions >= 0 && data.completedStudySessions <= 100
+        && data.totalFocusedSeconds is int && data.totalFocusedSeconds >= 0 && data.totalFocusedSeconds <= 864000
+        && data.lastNotifiedKey is string && data.lastNotifiedKey.size() <= 160
+        && isBoundedKeyArray(data.loggedBlockKeys, 80)
+        && data.snoozeUntilMs is int && data.snoozeUntilMs >= 0
+        && data.pendingSnoozeLabel is string && data.pendingSnoozeLabel.size() <= 160
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActiveTimerState(data, userId) {
+      return data.ownerId is string && data.ownerId == userId
+        && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.sessionId is string && data.sessionId.size() >= 1 && data.sessionId.size() <= 128
+        && data.sessionId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.startTime is int && data.startTime >= 0
+        && data.plannedDuration is int && data.plannedDuration >= 1 && data.plannedDuration <= 14400
+        && data.endTime is int && data.endTime >= 0
+        && data.sessionType in ['focus', 'shortBreak', 'longBreak']
+        && data.currentSubject is string && data.currentSubject.size() <= 80
+        && data.sessionStatus in ['idle', 'running', 'paused', 'completed']
+        && data.pausedRemainingMs is int && data.pausedRemainingMs >= 0
+        && data.taskId is string && data.taskId.size() <= 128
+        && data.distractionsCaught is int && data.distractionsCaught >= 0 && data.distractionsCaught <= 1000
+        && data.completedLogged is bool
+        && data.updatedAtMs is int && data.updatedAtMs >= 0
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCompletionEvent(data, userId) {
+      return data.ownerId is string && data.ownerId == userId
+        && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.activityType in ['focus_session', 'task_completed']
+        && data.completedAt is string && data.completedAt.size() >= 1 && data.completedAt.size() <= 40
+        && isDateString(data.localDate)
+        && (!('durationMinutes' in data) || (data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 480))
+        && (!('taskId' in data) || (data.taskId is string && data.taskId.size() <= 128))
+        && (!('sessionId' in data) || (data.sessionId is string && data.sessionId.size() <= 128))
+        && data.createdAt is timestamp;
+    }
+
+    // ---- Collection rules ----
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && incoming().keys().hasAll([
+          'ownerId', 'name', 'major', 'dailyGoalMinutes', 'focusDuration',
+          'shortBreakDuration', 'longBreakDuration', 'longBreakInterval',
+          'autoStartBreaks', 'soundEnabled', 'darkMode', 'useAvatarImage',
+          'dailyQuoteId', 'savedQuoteIds', 'checklistDoneIds', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'name', 'major', 'dailyGoalMinutes', 'focusDuration',
+          'shortBreakDuration', 'longBreakDuration', 'longBreakInterval',
+          'autoStartBreaks', 'soundEnabled', 'darkMode', 'useAvatarImage',
+          'dailyQuoteId', 'savedQuoteIds', 'checklistDoneIds', 'createdAt', 'updatedAt'
+        ])
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'major', 'dailyGoalMinutes', 'focusDuration',
+          'shortBreakDuration', 'longBreakDuration', 'longBreakInterval',
+          'autoStartBreaks', 'soundEnabled', 'darkMode', 'useAvatarImage',
+          'dailyQuoteId', 'savedQuoteIds', 'checklistDoneIds', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Study Tasks
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(taskId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId) && isValidId(taskId)
+          && incoming().keys().hasAll([
+            'ownerId', 'title', 'subject', 'dueDate', 'scheduledTime',
+            'estimatedMinutes', 'priority', 'completed', 'notes', 'createdAt', 'updatedAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'title', 'subject', 'dueDate', 'scheduledTime',
+            'estimatedMinutes', 'priority', 'completed', 'completedAt', 'completedDate',
+            'notes', 'createdAt', 'updatedAt'
+          ])
+          && isValidStudyTask(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(userId) && isValidId(taskId)
+          && isValidStudyTask(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'completed', 'completedAt', 'completedDate', 'updatedAt'
+            ])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'subject', 'dueDate', 'scheduledTime',
+              'estimatedMinutes', 'priority', 'completed', 'notes', 'updatedAt'
+            ])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'subject', 'dueDate', 'scheduledTime',
+              'estimatedMinutes', 'priority', 'completed', 'completedAt', 'completedDate',
+              'notes', 'updatedAt'
+            ])
+          );
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(taskId);
+      }
+
+      // Study Alarms
+      match /alarms/{alarmId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(alarmId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId) && isValidId(alarmId)
+          && incoming().keys().hasAll([
+            'ownerId', 'label', 'time', 'repeatDays', 'enabled', 'sound', 'note', 'createdAt', 'updatedAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'label', 'time', 'repeatDays', 'enabled', 'sound', 'note', 'createdAt', 'updatedAt'
+          ])
+          && isValidStudyAlarm(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(userId) && isValidId(alarmId)
+          && isValidStudyAlarm(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'label', 'time', 'repeatDays', 'enabled', 'sound', 'note', 'updatedAt'
+            ])
+          );
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(alarmId);
+      }
+
+      // Study Sessions
+      match /sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId) && isValidId(sessionId)
+          && incoming().keys().hasAll([
+            'ownerId', 'date', 'completedAt', 'subject',
+            'durationMinutes', 'mode', 'distractionsCaught', 'createdAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'date', 'completedAt', 'subject', 'taskId', 'taskTitle',
+            'durationMinutes', 'mode', 'distractionsCaught', 'createdAt'
+          ])
+          && isValidStudySession(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(sessionId);
+      }
+
+      // Distraction Blocklist
+      match /distractions/{distractionId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(distractionId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId) && isValidId(distractionId)
+          && incoming().keys().hasAll([
+            'ownerId', 'name', 'domain', 'category', 'enabled', 'createdAt', 'updatedAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'name', 'domain', 'category', 'enabled', 'createdAt', 'updatedAt'
+          ])
+          && isValidDistractionItem(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(userId) && isValidId(distractionId)
+          && isValidDistractionItem(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(distractionId);
+      }
+
+      // Personal Study Goals
+      match /goals/{goalId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(goalId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId) && isValidId(goalId)
+          && incoming().keys().hasAll([
+            'ownerId', 'title', 'target', 'progress', 'note', 'createdAt', 'updatedAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'title', 'target', 'progress', 'note', 'createdAt', 'updatedAt'
+          ])
+          && isValidPersonalGoal(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(userId) && isValidId(goalId)
+          && isValidPersonalGoal(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['progress', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['title', 'target', 'progress', 'note', 'updatedAt'])
+          );
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(goalId);
+      }
+
+      // Study Cycle Configurations
+      match /cycles/{cycleId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(cycleId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId) && isValidId(cycleId)
+          && incoming().keys().hasAll([
+            'ownerId', 'name', 'subjectsJson', 'startDateTime',
+            'studyDurationValue', 'studyDurationUnit',
+            'breakDurationValue', 'breakDurationUnit',
+            'breakFrequency', 'totalSessions',
+            'autoStartBreak', 'autoStartNextStudy',
+            'alarmSound', 'isActive', 'createdAt', 'updatedAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'name', 'subjectsJson', 'startDateTime',
+            'studyDurationValue', 'studyDurationUnit',
+            'breakDurationValue', 'breakDurationUnit',
+            'breakFrequency', 'totalSessions',
+            'autoStartBreak', 'autoStartNextStudy',
+            'alarmSound', 'isActive', 'createdAt', 'updatedAt'
+          ])
+          && isValidStudyCycleConfig(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(userId) && isValidId(cycleId)
+          && isValidStudyCycleConfig(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['isActive', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'subjectsJson', 'startDateTime',
+              'studyDurationValue', 'studyDurationUnit',
+              'breakDurationValue', 'breakDurationUnit',
+              'breakFrequency', 'totalSessions',
+              'autoStartBreak', 'autoStartNextStudy',
+              'alarmSound', 'isActive', 'updatedAt'
+            ])
+          );
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(cycleId);
+      }
+
+      // Active Study Cycle Timestamp Runtime State
+      match /cycleState/{stateId} {
+        allow get: if isOwner(userId) && isValidId(userId) && stateId == 'current';
+        allow list: if false;
+        allow create: if isOwner(userId)
+          && isValidId(userId) && stateId == 'current'
+          && incoming().keys().hasAll([
+            'ownerId', 'cycleId', 'status', 'blockIndex', 'phase',
+            'phaseStartedAtMs', 'phaseEndAtMs', 'pausedRemainingMs',
+            'extendedSeconds', 'scheduledStartMs', 'completedStudySessions',
+            'totalFocusedSeconds', 'lastNotifiedKey', 'loggedBlockKeys',
+            'snoozeUntilMs', 'pendingSnoozeLabel', 'updatedAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'cycleId', 'status', 'blockIndex', 'phase',
+            'phaseStartedAtMs', 'phaseEndAtMs', 'pausedRemainingMs',
+            'extendedSeconds', 'scheduledStartMs', 'completedStudySessions',
+            'totalFocusedSeconds', 'lastNotifiedKey', 'loggedBlockKeys',
+            'snoozeUntilMs', 'pendingSnoozeLabel', 'updatedAt'
+          ])
+          && isValidActiveCycleState(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(userId) && stateId == 'current'
+          && isValidActiveCycleState(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'cycleId', 'status', 'blockIndex', 'phase',
+            'phaseStartedAtMs', 'phaseEndAtMs', 'pausedRemainingMs',
+            'extendedSeconds', 'scheduledStartMs', 'completedStudySessions',
+            'totalFocusedSeconds', 'lastNotifiedKey', 'loggedBlockKeys',
+            'snoozeUntilMs', 'pendingSnoozeLabel', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(userId) && stateId == 'current';
+      }
+
+      // Active Focus Timer Timestamp State
+      match /timerState/{stateId} {
+        allow get: if isOwner(userId) && isValidId(userId) && stateId == 'current';
+        allow list: if false;
+        allow create: if isOwner(userId)
+          && isValidId(userId) && stateId == 'current'
+          && incoming().keys().hasAll([
+            'ownerId', 'sessionId', 'startTime', 'plannedDuration', 'endTime',
+            'sessionType', 'currentSubject', 'sessionStatus', 'pausedRemainingMs',
+            'taskId', 'distractionsCaught', 'completedLogged', 'updatedAtMs', 'updatedAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'sessionId', 'startTime', 'plannedDuration', 'endTime',
+            'sessionType', 'currentSubject', 'sessionStatus', 'pausedRemainingMs',
+            'taskId', 'distractionsCaught', 'completedLogged', 'updatedAtMs', 'updatedAt'
+          ])
+          && isValidActiveTimerState(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(userId) && stateId == 'current'
+          && isValidActiveTimerState(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'sessionId', 'startTime', 'plannedDuration', 'endTime',
+            'sessionType', 'currentSubject', 'sessionStatus', 'pausedRemainingMs',
+            'taskId', 'distractionsCaught', 'completedLogged', 'updatedAtMs', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(userId) && stateId == 'current';
+      }
+
+      // Qualifying Completion Events (immutable, deterministic IDs prevent duplicates)
+      match /completionEvents/{eventId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(eventId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId) && isValidId(eventId)
+          && incoming().keys().hasAll([
+            'ownerId', 'activityType', 'completedAt', 'localDate', 'createdAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'activityType', 'completedAt', 'localDate',
+            'durationMinutes', 'taskId', 'sessionId', 'createdAt'
+          ])
+          && isValidCompletionEvent(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(eventId);
+      }
+    }
+  }
+}
