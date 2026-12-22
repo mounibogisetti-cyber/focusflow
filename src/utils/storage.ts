@@ -5,19 +5,35 @@ const STORAGE_PREFIX = 'focusflow_state_v1';
 const LEGACY_STORAGE_KEY = 'focusflow_state_v1';
 const ACTIVE_TIMER_PREFIX = 'focusflow_active_timer_v1';
 
+function normalizeAuthScope(scope?: string): string | null {
+  const safe = String(scope ?? '').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+  if (!safe || safe === 'guest') return null;
+  return safe;
+}
+
 function keyForScope(scope: string): string {
-  const safe = scope.trim().replace(/[^a-zA-Z0-9_-]/g, '_') || 'guest';
-  return `${STORAGE_PREFIX}_${safe}`;
+  return `${STORAGE_PREFIX}_${scope}`;
 }
 
 function timerKeyForScope(scope: string): string {
-  const safe = scope.trim().replace(/[^a-zA-Z0-9_-]/g, '_') || 'guest';
-  return `${ACTIVE_TIMER_PREFIX}_${safe}`;
+  return `${ACTIVE_TIMER_PREFIX}_${scope}`;
 }
 
-export function loadActiveTimer(scope = 'guest'): ActiveTimerSession | null {
+export function clearLegacyPreviewStorage(): void {
   try {
-    const raw = window.localStorage.getItem(timerKeyForScope(scope));
+    window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+    window.localStorage.removeItem(`${STORAGE_PREFIX}_guest`);
+    window.localStorage.removeItem(`${ACTIVE_TIMER_PREFIX}_guest`);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function loadActiveTimer(scope?: string): ActiveTimerSession | null {
+  const safe = normalizeAuthScope(scope);
+  if (!safe) return null;
+  try {
+    const raw = window.localStorage.getItem(timerKeyForScope(safe));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as unknown;
     return isValidActiveTimerSession(parsed) ? parsed : null;
@@ -26,9 +42,11 @@ export function loadActiveTimer(scope = 'guest'): ActiveTimerSession | null {
   }
 }
 
-export function saveActiveTimer(session: ActiveTimerSession | null, scope = 'guest'): void {
+export function saveActiveTimer(session: ActiveTimerSession | null, scope?: string): void {
+  const safe = normalizeAuthScope(scope);
+  if (!safe) return;
   try {
-    const key = timerKeyForScope(scope);
+    const key = timerKeyForScope(safe);
     if (!session) {
       window.localStorage.removeItem(key);
       return;
@@ -42,7 +60,8 @@ export function saveActiveTimer(session: ActiveTimerSession | null, scope = 'gue
 export function clearActiveTimer(scope?: string): void {
   try {
     if (scope) {
-      window.localStorage.removeItem(timerKeyForScope(scope));
+      const safe = String(scope).trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+      if (safe) window.localStorage.removeItem(timerKeyForScope(safe));
       return;
     }
     const toRemove: string[] = [];
@@ -60,12 +79,11 @@ export function clearActiveTimer(scope?: string): void {
   }
 }
 
-export function loadState(scope = 'guest'): FocusFlowState | null {
+export function loadState(scope?: string): FocusFlowState | null {
+  const safe = normalizeAuthScope(scope);
+  if (!safe) return null;
   try {
-    const scopedKey = keyForScope(scope);
-    const raw =
-      window.localStorage.getItem(scopedKey) ??
-      (scope === 'guest' ? window.localStorage.getItem(LEGACY_STORAGE_KEY) : null);
+    const raw = window.localStorage.getItem(keyForScope(safe));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as FocusFlowState;
     if (!parsed || typeof parsed !== 'object' || !parsed.settings || !Array.isArray(parsed.tasks)) {
@@ -84,9 +102,11 @@ export function loadState(scope = 'guest'): FocusFlowState | null {
   }
 }
 
-export function saveState(state: FocusFlowState, scope = 'guest'): void {
+export function saveState(state: FocusFlowState, scope?: string): void {
+  const safe = normalizeAuthScope(scope);
+  if (!safe) return;
   try {
-    window.localStorage.setItem(keyForScope(scope), JSON.stringify(state));
+    window.localStorage.setItem(keyForScope(safe), JSON.stringify(state));
   } catch {
     // Ignore storage quota errors
   }
@@ -95,9 +115,12 @@ export function saveState(state: FocusFlowState, scope = 'guest'): void {
 export function clearStoredState(scope?: string): void {
   try {
     if (scope) {
-      window.localStorage.removeItem(keyForScope(scope));
-      window.localStorage.removeItem(timerKeyForScope(scope));
-      if (scope === 'guest') {
+      const safe = String(scope).trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+      if (safe) {
+        window.localStorage.removeItem(keyForScope(safe));
+        window.localStorage.removeItem(timerKeyForScope(safe));
+      }
+      if (safe === 'guest') {
         window.localStorage.removeItem(LEGACY_STORAGE_KEY);
       }
       return;

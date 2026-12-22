@@ -3,6 +3,7 @@ import type { StudyTask, TaskPriority } from '../../types';
 import { SUBJECTS } from '../../data/initialData';
 import { getLocalDateString } from '../../utils/date';
 import { Modal } from '../ui/Modal';
+import { useFocusFlow } from '../../context/FocusFlowContext';
 
 interface TaskModalProps {
   open: boolean;
@@ -12,6 +13,7 @@ interface TaskModalProps {
 }
 
 export function TaskModal({ open, onClose, editingTask, onSave }: TaskModalProps) {
+  const { firebaseAuth } = useFocusFlow();
   const [title, setTitle] = useState('');
   const [subject, setSubject] = useState(SUBJECTS[1]);
   const [dueDate, setDueDate] = useState(getLocalDateString());
@@ -45,6 +47,10 @@ export function TaskModal({ open, onClose, editingTask, onSave }: TaskModalProps
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!firebaseAuth.user) {
+      setError('Please sign in before creating or editing study tasks.');
+      return;
+    }
     if (!title.trim()) {
       setError('Please enter a study task title.');
       return;
@@ -63,6 +69,10 @@ export function TaskModal({ open, onClose, editingTask, onSave }: TaskModalProps
     );
     onClose();
   };
+
+  if (!firebaseAuth.authReady || !firebaseAuth.user) {
+    return null;
+  }
 
   return (
     <Modal

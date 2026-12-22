@@ -34,6 +34,7 @@ import type {
 import { createInitialState, QUOTES_LIBRARY } from '../data/initialData';
 import {
   clearActiveTimer,
+  clearLegacyPreviewStorage,
   clearStoredState,
   loadActiveTimer,
   loadState,
@@ -365,8 +366,11 @@ export function FocusFlowProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const setActivePage = useCallback((page: PageId) => {
+    if (!userRef.current && !auth.currentUser) {
+      return;
+    }
     setActivePageState(page);
-    if (typeof window !== 'undefined' && userRef.current) {
+    if (typeof window !== 'undefined') {
       const targetPath = pageToPath(page);
       if (window.location.pathname !== targetPath) {
         window.history.pushState({ page }, '', targetPath);
@@ -444,6 +448,9 @@ export function FocusFlowProvider({ children }: { children: React.ReactNode }) {
       const previousUid = userRef.current?.uid || '';
       setUser(currentUser);
       setSyncError(null);
+
+      // Always wipe legacy unauthenticated preview storage so old guest profiles never linger
+      clearLegacyPreviewStorage();
 
       if (!currentUser) {
         if (previousUid) {
@@ -650,12 +657,12 @@ export function FocusFlowProvider({ children }: { children: React.ReactNode }) {
         const reconciledTimer = pickNewerTimerSession(localUserTimer, remote.activeTimer);
 
         if (remote.profileExists) {
-          const freshDefaults = createInitialState();
-          const mergedSettings = { ...freshDefaults.settings, ...(remote.settings ?? {}) };
+          const freshEmpty = createEmptyWorkspaceState();
+          const mergedSettings = { ...freshEmpty.settings, ...(remote.settings ?? {}) };
           setState({
-            ...freshDefaults,
+            ...freshEmpty,
             settings: mergedSettings,
-            dailyQuoteId: remote.dailyQuoteId ?? freshDefaults.dailyQuoteId,
+            dailyQuoteId: remote.dailyQuoteId ?? freshEmpty.dailyQuoteId,
             savedQuoteIds: remote.savedQuoteIds ?? [],
             checklistDoneIds: remote.checklistDoneIds ?? [],
             tasks: remote.tasks,
@@ -934,7 +941,8 @@ export function FocusFlowProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const snoozeRingingAlarm = useCallback(() => {
-    if (!ringingAlarm) return;
+    const currentUser = requireAuth();
+    if (!currentUser || !ringingAlarm) return;
     const snoozeTarget = new Date(Date.now() + 5 * 60 * 1000);
     const nextHHMM = `${String(snoozeTarget.getHours()).padStart(2, '0')}:${String(
       snoozeTarget.getMinutes()
@@ -948,12 +956,10 @@ export function FocusFlowProvider({ children }: { children: React.ReactNode }) {
       enabled: true,
     };
     setState((prev) => ({ ...prev, alarms: [snoozed, ...prev.alarms] }));
-    if (userRef.current) {
-      saveAlarmRemote(userRef.current.uid, snoozed, true).catch(() => {});
-    }
+    saveAlarmRemote(currentUser.uid, snoozed, true).catch(() => {});
     setRingingAlarm(null);
     showToast(`Snoozed for 5 minutes (${nextHHMM}).`, 'default');
-  }, [ringingAlarm, showToast]);
+  }, [requireAuth, ringingAlarm, showToast]);
 
   // ---- Study Cycle & Break Management Engine ----
   const syncExtensionForCycle = useCallback(
@@ -2209,7 +2215,8 @@ export function FocusFlowProvider({ children }: { children: React.ReactNode }) {
         completedDate,
       };
       const eventId = `task_${id}`;
-      const ownerId = userRef.current?.uid || 'guest';
+      const ownerId = userRef.current?.uid ?? '';
+      if (!ownerId) return;
       const completionEvent =
         completionChanged && updatedTask.completed
           ? createTaskCompletionEvent(updatedTask, ownerId, completedAt, completedDate)
@@ -2263,7 +2270,8 @@ export function FocusFlowProvider({ children }: { children: React.ReactNode }) {
         completedDate,
       };
       const eventId = `task_${id}`;
-      const ownerId = userRef.current?.uid || 'guest';
+      const ownerId = userRef.current?.uid ?? '';
+      if (!ownerId) return;
       const completionEvent = nextCompleted
         ? createTaskCompletionEvent(updatedTask, ownerId, completedAt, completedDate)
         : null;
@@ -2677,16 +2685,25 @@ export function FocusFlowProvider({ children }: { children: React.ReactNode }) {
   );
 
   const resetToSampleData = useCallback(() => {
-    if (!requireAuth()) return;
+    const currentUser = requireAuth();
+    if (!currentUser) return;
     const fresh = createInitialState();
-    setState(fresh);
+    const preservedSettings: UserSettings = {
+      ...fresh.settings,
+      name:
+        stateRef.current.settings.name ||
+        currentUser.displayName?.trim() ||
+        'Student',
+      major: stateRef.current.settings.major || '',
+    };
+    setState({ ...fresh, settings: preservedSettings });
     commitActiveTimer(
-      createIdleTimerSession('focus', getDurationSecondsForMode('focus', fresh.settings)),
+      createIdleTimerSession('focus', getDurationSecondsForMode('focus', preservedSettings)),
       true
     );
     audioEngine.stopAmbient();
     setAmbientSoundState('off');
-    showToast('Local sample data restored.', 'success');
+    showToast('Sample study data loaded.', 'success');
   }, [commitActiveTimer, requireAuth, showToast]);
 
   const clearAllData = useCallback(() => {

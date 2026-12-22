@@ -15,9 +15,21 @@ interface AppShellProps {
 export function AppShell({ children }: AppShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [quickTaskOpen, setQuickTaskOpen] = useState(false);
-  const { addTask, ringingAlarm, dismissRingingAlarm, snoozeRingingAlarm, cycle } = useFocusFlow();
+  const {
+    firebaseAuth,
+    addTask,
+    ringingAlarm,
+    dismissRingingAlarm,
+    snoozeRingingAlarm,
+    cycle,
+  } = useFocusFlow();
+
+  if (!firebaseAuth.authReady || !firebaseAuth.user) {
+    return null;
+  }
 
   const handleSaveTask = (data: Omit<StudyTask, 'id' | 'createdAt' | 'completed'>) => {
+    if (!firebaseAuth.user) return;
     addTask(data);
   };
 
@@ -28,7 +40,9 @@ export function AppShell({ children }: AppShellProps) {
       <div className="flex-1 min-w-0 flex flex-col">
         <TopBar
           onOpenMobileMenu={() => setMobileOpen(true)}
-          onQuickAddTask={() => setQuickTaskOpen(true)}
+          onQuickAddTask={() => {
+            if (firebaseAuth.user) setQuickTaskOpen(true);
+          }}
         />
 
         {/* Active Study Cycle Transition Alert Banner */}

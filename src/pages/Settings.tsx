@@ -5,7 +5,6 @@ import {
   Trash2,
   Moon,
   Sun,
-  LogIn,
   LogOut,
   Cloud,
   ShieldCheck,
@@ -74,48 +73,35 @@ export function Settings() {
         )}
 
         <div className="flex flex-wrap gap-3">
-          {firebaseAuth.user ? (
-            <>
-              <button
-                type="button"
-                disabled={firebaseAuth.syncing}
-                onClick={() => void firebaseAuth.seedStarterDataToCloud()}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium text-[#5935EB] dark:text-[#C4B5FD] bg-[#F3EFFB] dark:bg-[#27213B] hover:bg-[#EAE2F8] disabled:opacity-60 transition-colors"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                Load Starter Data to Cloud
-              </button>
-              <button
-                type="button"
-                onClick={() => void firebaseAuth.signOutUser()}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium text-[#423C58] dark:text-[#CFC8E3] bg-[#F3EFFB] dark:bg-[#27213B] hover:bg-[#EAE2F8] transition-colors"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                Sign Out
-              </button>
-              <button
-                type="button"
-                disabled={firebaseAuth.syncing || deletingAccount}
-                onClick={() => {
-                  setDeletePhrase('');
-                  setConfirmDeleteAccount(true);
-                }}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium text-[#DC2626] bg-[#FEE2E2]/70 dark:bg-[#3A1E26] hover:bg-[#FECACA] dark:hover:bg-[#4C2631] disabled:opacity-60 transition-colors"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                Delete Account
-              </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              onClick={() => void firebaseAuth.signInWithGoogle()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium text-white bg-[#6D4AFF] hover:bg-[#5935EB] transition-colors shadow-sm shadow-[#6D4AFF]/20"
-            >
-              <LogIn className="w-3.5 h-3.5" />
-              Sign in with Google
-            </button>
-          )}
+          <button
+            type="button"
+            disabled={firebaseAuth.syncing}
+            onClick={() => void firebaseAuth.seedStarterDataToCloud()}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium text-[#5935EB] dark:text-[#C4B5FD] bg-[#F3EFFB] dark:bg-[#27213B] hover:bg-[#EAE2F8] disabled:opacity-60 transition-colors"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Load Starter Data to Cloud
+          </button>
+          <button
+            type="button"
+            onClick={() => void firebaseAuth.signOutUser()}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium text-[#423C58] dark:text-[#CFC8E3] bg-[#F3EFFB] dark:bg-[#27213B] hover:bg-[#EAE2F8] transition-colors"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            Sign Out
+          </button>
+          <button
+            type="button"
+            disabled={firebaseAuth.syncing || deletingAccount}
+            onClick={() => {
+              setDeletePhrase('');
+              setConfirmDeleteAccount(true);
+            }}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium text-[#DC2626] bg-[#FEE2E2]/70 dark:bg-[#3A1E26] hover:bg-[#FECACA] dark:hover:bg-[#4C2631] disabled:opacity-60 transition-colors"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            Delete Account
+          </button>
 
           <button
             type="button"

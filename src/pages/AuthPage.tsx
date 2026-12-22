@@ -495,7 +495,7 @@ export function AuthPage({ initialMode = 'login', onModeChange, onAuthSuccess }:
                         setName(e.target.value);
                         if (fieldErrors.name) setFieldErrors((p) => ({ ...p, name: '' }));
                       }}
-                      placeholder="Maya Patel"
+                      placeholder="Your full name"
                       disabled={isBusy}
                       aria-invalid={Boolean(fieldErrors.name)}
                       className={`w-full pl-10 pr-3.5 py-2.5 rounded-2xl text-[13.5px] bg-[#FAF8FD] dark:bg-[#171224] border text-[#282136] dark:text-[#F5F3FB] placeholder:text-[#A398BA] dark:placeholder:text-[#6E6588] outline-none transition-colors ${

@@ -110,8 +110,8 @@ export function createInitialState(): FocusFlowState {
 
   return {
     settings: {
-      name: 'Maya Patel',
-      major: 'Computer Science & Cognitive Studies',
+      name: 'Student',
+      major: '',
       dailyGoalMinutes: 180,
       focusDuration: 25,
       shortBreakDuration: 5,

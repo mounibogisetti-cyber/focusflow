@@ -22,19 +22,11 @@ export function GettingStarted() {
   const steps = [
     {
       id: 'account',
-      title: '1. Sign in with your own Google account',
+      title: '1. Private account active',
       done: Boolean(firebaseAuth.user),
-      description: firebaseAuth.user
-        ? `Signed in as ${firebaseAuth.user.email || firebaseAuth.user.displayName}. Your study data is stored privately under your own account ID.`
-        : 'Create your private workspace in one click. Every student gets independent tasks, alarms, study cycles, focus history, and blocked websites.',
-      actionLabel: firebaseAuth.user ? 'Open Settings' : 'Sign in with Google',
-      onAction: () => {
-        if (firebaseAuth.user) {
-          setActivePage('settings');
-        } else {
-          void firebaseAuth.signInWithGoogle();
-        }
-      },
+      description: `Signed in as ${firebaseAuth.user?.email || firebaseAuth.user?.displayName || 'your account'}. Your study data is stored privately under your own account ID.`,
+      actionLabel: 'Open Settings',
+      onAction: () => setActivePage('settings'),
       icon: LogIn,
     },
     {
@@ -87,25 +79,14 @@ export function GettingStarted() {
           use every planning, timer, alarm, and analytics tool.
         </p>
         <div className="flex flex-wrap items-center gap-2.5 pt-2">
-          {!firebaseAuth.user ? (
-            <button
-              type="button"
-              onClick={() => void firebaseAuth.signInWithGoogle()}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-medium ff-btn-primary"
-            >
-              <LogIn className="w-3.5 h-3.5" />
-              Sign in with Google
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setActivePage('timer')}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-medium ff-btn-primary"
-            >
-              <Timer className="w-3.5 h-3.5" />
-              Start a focus session
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setActivePage('timer')}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-medium ff-btn-primary"
+          >
+            <Timer className="w-3.5 h-3.5" />
+            Start a focus session
+          </button>
           <button
             type="button"
             onClick={() => setActivePage('privacy')}
