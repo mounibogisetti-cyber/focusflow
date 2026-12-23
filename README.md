@@ -65,8 +65,7 @@ Suggested screenshots:
 **1. Clone the repository**
 
 ```bash
-git clone git@github.com:mounibogisetti-cyber/focusflow.git
-
+git clone https://github.com/mounibogisetti-cyber/focusflow.git
 ```
 
 **2. Navigate to the project directory**
