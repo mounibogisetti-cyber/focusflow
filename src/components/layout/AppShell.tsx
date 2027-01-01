@@ -3,6 +3,7 @@ import { BellRing } from 'lucide-react';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { ToastContainer } from '../ui/Toast';
+import { OfflineIndicator } from '../pwa/OfflineIndicator';
 import { TaskModal } from '../planner/TaskModal';
 import { useFocusFlow } from '../../context/FocusFlowContext';
 import type { StudyTask } from '../../types';
@@ -117,7 +118,7 @@ export function AppShell({ children }: AppShellProps) {
           </div>
         )}
 
-        <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7">
+        <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           {children}
         </main>
       </div>
@@ -127,6 +128,7 @@ export function AppShell({ children }: AppShellProps) {
         onClose={() => setQuickTaskOpen(false)}
         onSave={handleSaveTask}
       />
+      <OfflineIndicator />
       <ToastContainer />
     </div>
   );

@@ -20,6 +20,7 @@ import { QUOTES_LIBRARY, STUDENT_AVATAR_URL } from '../../data/initialData';
 import { formatTimeDisplay } from '../../utils/date';
 import { formatCountdownHMS } from '../../utils/cycleEngine';
 import { FlowerBlossom, StarCluster } from '../ui/BotanicalDecor';
+import { PWAInstallButton } from '../pwa/PWAInstallButton';
 
 interface SidebarProps {
   mobileOpen: boolean;
@@ -276,6 +277,8 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
             <LogOut className="w-4 h-4" />
           </button>
         </div>
+
+        <PWAInstallButton variant="sidebar" />
 
         <div className="flex items-center justify-center gap-3 pt-0.5 text-[11px] text-[#7D7296] dark:text-[#9D95B5]">
           <button

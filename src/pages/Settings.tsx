@@ -15,6 +15,7 @@ import { useFocusFlow } from '../context/FocusFlowContext';
 import { STUDENT_AVATAR_URL } from '../data/initialData';
 import { exportFile } from '../utils/storage';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { PWAInstallButton } from '../components/pwa/PWAInstallButton';
 
 export function Settings() {
   const {
@@ -179,6 +180,9 @@ export function Settings() {
           </div>
         )}
       </section>
+
+      {/* Install FocusFlow PWA */}
+      <PWAInstallButton variant="card" />
 
       {/* Profile Settings */}
       <section className="rounded-3xl ff-card p-6 space-y-5">

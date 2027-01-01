@@ -22,6 +22,8 @@ import {
   validateSignUpForm,
 } from '../utils/authValidation';
 import { FlowerBlossom, StarCluster } from '../components/ui/BotanicalDecor';
+import { PWAInstallButton } from '../components/pwa/PWAInstallButton';
+import { OfflineIndicator } from '../components/pwa/OfflineIndicator';
 
 export type AuthMode = 'login' | 'signup' | 'forgot';
 
@@ -747,9 +749,11 @@ export function AuthPage({ initialMode = 'login', onModeChange, onAuthSuccess }:
             <p className="text-center text-[11.5px] text-[#7D7296] dark:text-[#968DB0]">
               Your study tasks, focus sessions, and progress stay private to your account.
             </p>
+            <PWAInstallButton variant="compact" />
           </div>
         </section>
       </div>
+      <OfflineIndicator />
     </div>
   );
 }
